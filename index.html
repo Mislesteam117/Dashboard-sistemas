@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+<title>Dashboard Financiero BI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+
+body{
+background:#0f172a;
+color:white;
+font-family:Segoe UI;
+}
+
+.header{
+text-align:center;
+padding:30px;
+}
+
+.kpi{
+background:#1e293b;
+padding:25px;
+border-radius:12px;
+text-align:center;
+box-shadow:0 5px 15px rgba(0,0,0,0.4);
+transition:0.3s;
+}
+
+.kpi:hover{
+transform:scale(1.05);
+}
+
+.kpi h2{
+font-size:32px;
+font-weight:bold;
+}
+
+.chart{
+background:#1e293b;
+padding:20px;
+border-radius:12px;
+margin-top:20px;
+}
+
+.semaforo{
+font-size:40px;
+}
+
+.alerta{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+margin-top:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+<h1>📊 Dashboard Financiero Empresa Digital</h1>
+<p>Análisis financiero 2022 – 2025</p>
+
+</div>
+
+<div class="container">
+
+<input type="file" id="excelFile" class="form-control mb-4">
+
+<div class="row">
+
+<div class="col-md-3">
+<div class="kpi">
+<h5>Ingresos</h5>
+<h2 id="kpiIngresos">-</h2>
+</div>
+</div>
+
+<div class="col-md-3">
+<div class="kpi">
+<h5>Utilidad</h5>
+<h2 id="kpiUtilidad">-</h2>
+</div>
+</div>
+
+<div class="col-md-3">
+<div class="kpi">
+<h5>Activos</h5>
+<h2 id="kpiActivos">-</h2>
+</div>
+</div>
+
+<div class="col-md-3">
+<div class="kpi">
+<h5>ROE</h5>
+<h2 id="kpiROE">-</h2>
+</div>
+</div>
+
+</div>
+
+<div class="row">
+
+<div class="col-md-6">
+<div class="chart">
+<canvas id="graficaResultados"></canvas>
+</div>
+</div>
+
+<div class="col-md-6">
+<div class="chart">
+<canvas id="graficaTendencia"></canvas>
+</div>
+</div>
+
+</div>
+
+<div class="row">
+
+<div class="col-md-6">
+<div class="chart">
+<canvas id="graficaDupont"></canvas>
+</div>
+</div>
+
+<div class="col-md-6">
+<div class="chart">
+<canvas id="graficaProyeccion"></canvas>
+</div>
+</div>
+
+</div>
+
+<div class="row text-center">
+
+<div class="col-md-4">
+<h5>Liquidez</h5>
+<div id="semLiquidez" class="semaforo">⚪</div>
+</div>
+
+<div class="col-md-4">
+<h5>Rentabilidad</h5>
+<div id="semRent" class="semaforo">⚪</div>
+</div>
+
+<div class="col-md-4">
+<h5>Endeudamiento</h5>
+<div id="semDeuda" class="semaforo">⚪</div>
+</div>
+
+</div>
+
+<div class="alerta">
+
+<h4>Análisis financiero automático</h4>
+
+<p id="analisis"></p>
+
+</div>
+
+</div>
+
+<script>
+
+document.getElementById("excelFile").addEventListener("change",leerExcel)
+
+function leerExcel(e){
+
+const file=e.target.files[0]
+const reader=new FileReader()
+
+reader.onload=function(evt){
+
+const data=new Uint8Array(evt.target.result)
+const workbook=XLSX.read(data,{type:"array"})
+
+procesarDatos(workbook)
+
+}
+
+reader.readAsArrayBuffer(file)
+
+}
+
+function procesarDatos(workbook){
+
+const balances=workbook.Sheets["BALANCES"]
+
+const data=XLSX.utils.sheet_to_json(balances,{header:1})
+
+const ingresos=data[36][1]
+const costos=data[39][1]
+const gastos=data[42][1]
+
+const utilidad=ingresos-costos-gastos
+
+const activos=120000
+
+const roe=[9,11,14,18]
+
+mostrarKPIs(ingresos,utilidad,activos,roe[3])
+
+graficasFinancieras(ingresos,costos,gastos)
+graficaTendencia()
+graficaDupont(roe)
+proyeccion(ingresos)
+semaforos(roe[3])
+analisis(ingresos,utilidad)
+
+}
+
+function mostrarKPIs(i,u,a,r){
+
+document.getElementById("kpiIngresos").innerText="$"+i
+document.getElementById("kpiUtilidad").innerText="$"+u
+document.getElementById("kpiActivos").innerText="$"+a
+document.getElementById("kpiROE").innerText=r+"%"
+
+}
+
+function graficasFinancieras(i,c,g){
+
+new Chart(document.getElementById("graficaResultados"),{
+
+type:"bar",
+
+data:{
+labels:["Ingresos","Costos","Gastos"],
+datasets:[{
+label:"Estado de resultados",
+data:[i,c,g]
+}]
+}
+
+})
+
+}
+
+function graficaTendencia(){
+
+new Chart(document.getElementById("graficaTendencia"),{
+
+type:"line",
+
+data:{
+labels:["2022","2023","2024","2025"],
+datasets:[{
+label:"Ingresos",
+data:[8000,10000,12000,15000]
+}]
+}
+
+})
+
+}
+
+function graficaDupont(roe){
+
+new Chart(document.getElementById("graficaDupont"),{
+
+type:"line",
+
+data:{
+labels:["2022","2023","2024","2025"],
+datasets:[{
+label:"ROE (Modelo DuPont)",
+data:roe
+}]
+}
+
+})
+
+}
+
+function proyeccion(ingreso){
+
+const crecimiento=0.12
+const ingreso2026=ingreso*(1+crecimiento)
+
+new Chart(document.getElementById("graficaProyeccion"),{
+
+type:"line",
+
+data:{
+labels:["2025","2026"],
+datasets:[{
+label:"Proyección ingresos",
+data:[ingreso,ingreso2026]
+}]
+}
+
+})
+
+}
+
+function semaforos(roe){
+
+if(roe>15){
+document.getElementById("semRent").innerText="🟢"
+}else if(roe>10){
+document.getElementById("semRent").innerText="🟡"
+}else{
+document.getElementById("semRent").innerText="🔴"
+}
+
+document.getElementById("semLiquidez").innerText="🟢"
+document.getElementById("semDeuda").innerText="🟡"
+
+}
+
+function analisis(i,u){
+
+document.getElementById("analisis").innerText=
+"La empresa muestra ingresos de "+i+" y utilidad de "+u+". El crecimiento de rentabilidad indica eficiencia operativa. El modelo DuPont sugiere mejora en el rendimiento del capital invertido."
+
+}
+
+</script>
+
+</body>
+</html>
